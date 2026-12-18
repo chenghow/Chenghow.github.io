@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-palette="cn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<title>跨市场股票与 ETH 多智能体投研看板</title>
+<style>
+:root {
+  --bg: #f5f7fa;
+  --surface: #ffffff;
+  --surface-alt: #f8fafc;
+  --ink: #0f172a;
+  --ink-secondary: #334155;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --border-strong: #cbd5e1;
+  --accent: #1d4ed8;
+  --accent-soft: #eff6ff;
+  --warn: #b45309;
+  --warn-bg: #fffbeb;
+  --warn-border: #fde68a;
+  --pass: #0f766e;
+  --pass-bg: #f0fdfa;
+  --pass-border: #99f6e4;
+  --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --shadow-lg: 0 20px 50px rgba(15, 23, 42, 0.18);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+}
+html[data-palette="cn"] {
+  --up: #dc2626;
+  --up-bg: #fef2f2;
+  --up-border: #fecaca;
+  --down: #15803d;
+  --down-bg: #f0fdf4;
+  --down-border: #bbf7d0;
+}
+html[data-palette="us"] {
+  --up: #15803d;
+  --up-bg: #f0fdf4;
+  --up-border: #bbf7d0;
+  --down: #dc2626;
+  --down-bg: #fef2f2;
+  --down-border: #fecaca;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  background: var(--bg);
+  color: var(--ink);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+.container {
+  max-width: 1360px;
+  margin: 0 auto;
+  padding: 20px 20px 56px;
+}
+.topbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+.title-group h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+}
+.pill-accent {
+  background: var(--accent-soft);
+  border-color: #bfdbfe;
+  color: var(--accent);
+}
+.pill-live {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+.pill-archived {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #475569;
+}
+.palette-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .15s, background .15s;
+}
+.palette-btn:hover {
+  border-color: var(--accent);
+  background: var(--surface-alt);
+}
+.palette-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.dot-up, .dot-down {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.dot-up { background: var(--up); }
+.dot-down { background: var(--down); }
+
+.macro-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  box-shadow: var(--shadow-sm);
+}
+.macro-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.macro-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.temp-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.temp-pill {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.temp-hot { color: var(--up); background: var(--up-bg); border-color: var(--up-border); }
+.temp-cold { color: var(--down); background: var(--down-bg); border-color: var(--down-border); }
+.macro-text {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-secondary);
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  box-shadow: var(--shadow-sm);
+}
+.kpi-label {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.kpi-value {
+  margin-top: 6px;
+  font-size: 26px;
+  font-weight: 700;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.kpi-sub {
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.tabs-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+}
+.tab-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tab-btn {
+  padding: 8px 16px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all .15s;
+}
+.tab-btn:hover {
+  color: var(--ink);
+  background: var(--surface);
+}
+.tab-btn.active {
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.chip-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.chip {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.chip.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+select.date-select {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 14px;
+}
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: transform .12s, border-color .15s, box-shadow .15s;
+}
+.card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.symbol-title {
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.symbol-code {
+  font-family: var(--mono);
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 600;
+}
+.badge-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+.badge-ipo-重点研究 { background: var(--up-bg); border-color: var(--up-border); color: var(--up); }
+.badge-ipo-谨慎观察 { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+.badge-ipo-建议回避 { background: var(--down-bg); border-color: var(--down-border); color: var(--down); }
+.price-box {
+  text-align: right;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.price-main {
+  font-size: 18px;
+  font-weight: 700;
+}
+.ret-pos { color: var(--up); }
+.ret-neg { color: var(--down); }
+.ret-flat { color: var(--muted); }
+.ret-pill {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+.ret-pill.ret-pos { background: var(--up-bg); border: 1px solid var(--up-border); }
+.ret-pill.ret-neg { background: var(--down-bg); border: 1px solid var(--down-border); }
+.ret-pill.ret-flat { background: var(--surface-alt); border: 1px solid var(--border); }
+
+.thesis-line {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.level-item span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.level-item strong {
+  font-size: 12px;
+  font-family: var(--mono);
+  color: var(--ink);
+  word-break: break-word;
+}
+.invalidation-line {
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.risk-banner {
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+.risk-pass { background: var(--pass-bg); border-color: var(--pass-border); color: var(--pass); }
+.risk-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
+.card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--muted);
+  border-top: 1px dashed var(--border);
+  padding-top: 8px;
+  margin-top: auto;
+}
+.card-foot .cta {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.table-wrap {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow-x: auto;
+  box-shadow: var(--shadow-sm);
+}
+table.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  min-width: 880px;
+}
+.data-table th {
+  text-align: left;
+  padding: 11px 12px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-weight: 700;
+  font-size: 12px;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+.data-table td {
+  padding: 11px 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+.data-table tr:last-child td { border-bottom: none; }
+.data-table tr:hover td { background: #f8fafc; }
+.num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.sub-num {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+.btn-xs {
+  padding: 5px 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-xs:hover { background: var(--accent-soft); border-color: var(--accent); }
+
+.empty-state {
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  border-radius: 12px;
+  padding: 36px;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Side Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  z-index: 90;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .2s;
+}
+.drawer-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  height: 100vh;
+  width: min(580px, 100vw);
+  background: var(--surface);
+  z-index: 100;
+  box-shadow: var(--shadow-lg);
+  transform: translateX(100%);
+  transition: transform .22s ease;
+  display: flex;
+  flex-direction: column;
+}
+.drawer.open {
+  transform: translateX(0);
+}
+.drawer-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.drawer-close {
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--ink);
+  flex-shrink: 0;
+}
+.drawer-body {
+  padding: 18px 20px 32px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.drawer-section h3 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.drawer-kv {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.kv-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.kv-box span { display: block; font-size: 11px; color: var(--muted); }
+.kv-box strong { font-size: 13px; font-family: var(--mono); }
+.source-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+  background: var(--surface-alt);
+}
+.source-item a {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 13px;
+}
+.source-item a:hover { text-decoration: underline; }
+.source-meta { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.source-summary { font-size: 12px; color: var(--ink-secondary); margin-top: 4px; }
+.json-box-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.json-path {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  word-break: break-all;
+}
+.copy-btn {
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.copy-btn.copied {
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
+}
+pre.json-pre {
+  margin: 0;
+  padding: 12px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #e2e8f0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  max-height: 360px;
+}
+.jk { color: #7dd3fc; }
+.js { color: #86efac; }
+.jn { color: #fca5a5; }
+.jb { color: #fde047; }
+.jnull { color: #94a3b8; }
+
+.ipo-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+.ipo-table th, .ipo-table td {
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  text-align: left;
+}
+.ipo-table th {
+  width: 110px;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
+.hidden { display: none !important; }
+
+@media (max-width: 900px) {
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .container { padding: 14px 12px 48px; }
+  .kpi-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi-value { font-size: 20px; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .levels-grid { grid-template-columns: 1fr; }
+  .drawer-kv { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header class="topbar">
+    <div class="title-group">
+      <h1>跨市场股票与 ETH 投研看板</h1>
+      <div class="meta-row">
+        <span class="pill pill-accent" id="session-badge"></span>
+        <span id="updated-time"></span>
+        <span class="pill">仅公开市场研判 · 不含个人持仓与资金</span>
+      </div>
+    </div>
+    <button type="button" class="palette-btn" id="palette-toggle" title="切换涨跌配色">
+      <span class="palette-dots"><span class="dot-up"></span><span class="dot-down"></span></span>
+      <span id="palette-label">红涨绿跌</span>
+    </button>
+  </header>
+
+  <section class="macro-panel">
+    <div class="macro-head">
+      <span class="macro-title">今日宏观与市场温度摘要</span>
+      <div class="temp-group" id="market-temps"></div>
+    </div>
+    <p class="macro-text" id="macro-summary"></p>
+  </section>
+
+  <section class="kpi-grid" id="kpi-grid"></section>
+
+  <nav class="tabs-bar">
+    <div class="tab-buttons" role="tablist">
+      <button type="button" class="tab-btn active" data-tab="today">今日关注</button>
+      <button type="button" class="tab-btn" data-tab="short">短线历史复盘</button>
+      <button type="button" class="tab-btn" data-tab="long">中长线跟踪池</button>
+    </div>
+  </nav>
+
+  <section id="tab-today">
+    <div class="filters-row">
+      <div class="chip-group" id="today-market-filters"></div>
+      <div class="chip-group" id="today-horizon-filters"></div>
+    </div>
+    <div class="cards-grid" id="today-cards"></div>
+  </section>
+
+  <section id="tab-short" class="hidden">
+    <div class="filters-row">
+      <div class="chip-group" id="short-market-filters"></div>
+      <select class="date-select" id="short-date-select"></select>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>关注日期 / 时段</th>
+            <th>标的</th>
+            <th>市场</th>
+            <th>基准价</th>
+            <th>最新价</th>
+            <th>当日收盘涨幅</th>
+            <th>第二天涨幅 (T+1)</th>
+            <th>第五天涨幅 (T+5)</th>
+            <th>状态</th>
+            <th>溯源</th>
+          </tr>
+        </thead>
+        <tbody id="short-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="tab-long" class="hidden">
+    <div class="filters-row">
+      <div class="chip-group" id="long-market-filters"></div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>首次关注日</th>
+            <th>标的</th>
+            <th>市场</th>
+            <th>首次基准价</th>
+            <th>最新价</th>
+            <th>关注后至今涨幅</th>
+            <th>已跟踪天数</th>
+            <th>期间最高 / 最大回撤</th>
+            <th>核心逻辑</th>
+            <th>下一催化节点</th>
+            <th>溯源</th>
+          </tr>
+        </thead>
+        <tbody id="long-tbody"></tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<div class="drawer-backdrop" id="drawer-backdrop"></div>
+<aside class="drawer" id="detail-drawer" aria-hidden="true">
+  <div class="drawer-header">
+    <div>
+      <div class="symbol-title" id="drawer-title"></div>
+      <div class="badge-row" id="drawer-badges"></div>
+    </div>
+    <button type="button" class="drawer-close" id="drawer-close" aria-label="关闭">&times;</button>
+  </div>
+  <div class="drawer-body" id="drawer-body"></div>
+</aside>
+
+<script id="dashboard-data" type="application/json">{"generated_at_bjt": "2026-12-18 23:29:12 BJT", "latest_session": {"session_id": "2026-12-18-evening", "date": "2026-12-18", "period": "evening", "label": "21:00 晚盘", "generated_at": "2026-12-18T23:10:00+08:00", "macro_summary": "日本央行加息至1.5%引发全球流动性再定价，今晚美股迎年内最后一次三巫日（约7.6万亿美元期权到期）及密歇根消费者信心指数；亚太时段A股大消费与海南板块逆势领涨、港股芯片新股晶存科技首日大涨43.58%；美盘存储龙头MU财报后大幅回吐、ETH现货企稳$1440附近。", "market_temp": {"CN": 59, "HK": 51, "US": 52}, "highlights": ["美股三巫日波动放大，MU.US 财报指引消化急挫", "A股主板大消费峨眉山A反包涨停，513180.SH -0.11%低溢价", "港股机制B新股 6800.HK 晶存科技首日+43.58%，9875/3917开启招股"]}, "sessions": [{"session_id": "2026-12-18-evening", "date": "2026-12-18", "period": "evening", "label": "21:00 晚盘", "generated_at": "2026-12-18T23:10:00+08:00", "macro_summary": "日本央行加息至1.5%引发全球流动性再定价，今晚美股迎年内最后一次三巫日（约7.6万亿美元期权到期）及密歇根消费者信心指数；亚太时段A股大消费与海南板块逆势领涨、港股芯片新股晶存科技首日大涨43.58%；美盘存储龙头MU财报后大幅回吐、ETH现货企稳$1440附近。", "market_temp": {"CN": 59, "HK": 51, "US": 52}, "highlights": ["美股三巫日波动放大，MU.US 财报指引消化急挫", "A股主板大消费峨眉山A反包涨停，513180.SH -0.11%低溢价", "港股机制B新股 6800.HK 晶存科技首日+43.58%，9875/3917开启招股"]}], "kpis": {"latest_session_id": "2026-12-18-evening", "latest_session_count": 9, "short_30d_t1_win_rate": null, "short_30d_t1_wins": 0, "short_30d_t1_total": 0, "short_30d_t5_avg": null, "short_30d_t5_count": 0, "long_active_avg": 0.4, "long_active_count": 2}, "market_labels": {"A_MAIN": "A股主板", "A_ETF_T0": "A股T+0 ETF", "HK_EQ": "港股", "HK_IPO": "港股IPO", "US": "美股", "ETH": "ETH"}, "entries": [{"status": "active", "t0_raw_close": null, "frozen_at": null, "latest_price": 775.36, "latest_change_pct": -9.82, "latest_time": "2026-12-18T23:29:14+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-28", "t0_close": 775.61, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 775.92, "day0_return": -0.07, "day0_is_live": true, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-MU.US-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "MU.US", "name": "Micron Technology, Inc.", "market": "US", "horizon": "short", "base_price": 775.918, "currency": "USD", "thesis": "Q2营收指引超预期但担忧远期供给过剩，盘中急挫9.76%回踩773支撑区间", "thesis_detail": "Longbridge top-movers 首榜异动标的。公司指引 Q2 营收 680 亿美元高于一致预期（676.4 亿美元），宣布 250 亿美元纽约封装投资、苹果 85 亿美元芯片合作及回购扩容至超 350 亿美元；但市场担忧远期产能过剩与毛利率走平导致盘后至开盘持续回吐（盘后 803.00、夜盘 807.20、盘前 796.96、盘中探低 773.70）。技术面关注 742.00-773.70 承接与 804.00-819.00 反抽压力。", "levels": {"support": "742.00", "resistance": "819.00", "t_range": "742.00 - 804.00"}, "invalidation": "日线有效跌破 738.27 且三巫日尾盘放量破位、存储板块未能止跌", "risk_verdict": "warn", "risk_note": "12/18 适逢美股三巫日巨额期权到期且刚披露财报引发估值重定价，叠加 12/23 美国 GDP/PCE 窗口，严防接飞刀与止损插针风险", "ipo_eval": null, "etf_metrics": null, "next_catalyst": null, "sources": [{"title": "Micron forecasts second-quarter revenue above estimates on steady memory chip demand", "url": "https://longbridge.cn/news/309097802", "time": "2026-12-18", "summary": "路透社：美光预计 Q2 营收 680 亿美元高于一致预期，并宣布纽约封装扩产与超 350 亿美元回购授权。"}, {"title": "US stock market movers today December 18 2026", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFeOu21go0SSWv7T9VKB6gEs0gFOtJ1jD8Y4rXGkciWMJLamBrC2XteLq1qxrTXH4h_aNxP4s6TH7nJQiGLUdIe8QbLnkk7w4gW7rvhWeBa1kRyA9GHyOhvXvd1RownjVUJIJZLckRAge1lP3vq1CMZdVyU7y_b-xHDv3yUdb6FXovM0F1nD04=", "time": "2026-12-18", "summary": "财报指引消化叠加高位耳语预期落差引发存储板块盘中承压回落。"}], "raw_json_path": "data/raw/2026-12-18/evening/MU.US_quote.json"}, {"status": "active", "t0_raw_close": null, "frozen_at": null, "latest_price": 136.14, "latest_change_pct": -1.18, "latest_time": "2026-12-18T23:29:14+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-28", "t0_close": 136.16, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 135.08, "day0_return": 0.78, "day0_is_live": true, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-NVDA.US-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "NVDA.US", "name": "NVIDIA", "market": "US", "horizon": "short", "base_price": 135.08, "currency": "USD", "thesis": "昨日放量大涨后受美光及三巫日扰动小幅回踩，关注132.85盘后低点承接", "thesis_detail": "12/17 放量大涨至 137.77，12/18 盘后与夜盘双底测试 132.85，盘前修复至 137.65 后随三巫日对冲回踩至 134.57-137.69 区间。下方强支撑看 132.85，上方阻力看 138.46-138.69。", "levels": {"support": "132.85", "resistance": "138.69", "t_range": "132.85 - 138.46"}, "invalidation": "有效跌破 130.35（12/17 放量阳线起涨低点）或出口管制新限制落地", "risk_verdict": "warn", "risk_note": "12/18 美股三巫日尾盘流动性冲击显著，叠加半导体情绪传导与出口合规审查，勿在尾盘重仓追单", "ipo_eval": null, "etf_metrics": null, "next_catalyst": null, "sources": [{"title": "NVDA Nvidia stock news December 18 2026", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHfSvmPmdJZFw_FQM3XNSOHQumNsRJFY2gX_uPm7ADhtOiZwCEfBbcgsBpZkct9mFrB88HmRK_O6MYKx0PrzJ_fbw7REdtExy92ZW4_HvFTk6EK3QDUKwV9J1NMmhLhlNuMeeqaQKWUMB0FTUx4XUe4YrhWbK3fnGyAh6c1yzDRBKcJvEOIrTcdYRVZVVcQdR3pwl2TTcPkZ4HyDNPwv6yX1jG_EBtKOFJTLg4lPPjg9TJuBma9LRpwcmhgrQcghx1ehUt15NpMzD_y7j96bLauLOK2zwqKvMOSJCz7jrYGAR5paA-ra53ygQ==", "time": "2026-12-18", "summary": "参议院听证会未立即落地额外许可证暂停措施，但出口合规与三巫日调仓令日内波动维持高位。"}, {"title": "US economic calendar December 18 2026 triple witching", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQG9bc-LybhcrTZBQ4jj8VbcpqF-h3DRgckLo7Y3YgIuASMwin9d9mjFRxS_2mGQK24-kXLYF4ZusYohxsamko4lFZnBRigUoJQfVIlXGirYR9MEDuKaY8aYSMFeceH-MJvw_NRmi66Rlkjq1NmZQK90PT7OFEp_ranjxkjBCe-QDMvykH4OOPkb8aBLxrhpNAMfpvZpxp2rl1XauRNocWsGFqLa9VFFU4rAQlfnT1r71JYd4sJs1I29Uw==", "time": "2026-12-18", "summary": "12 月 18 日为年内最后一次三巫日到期，名义到期规模约 7.6 万亿美元。"}], "raw_json_path": "data/raw/2026-12-18/evening/NVDA.US_quote.json"}, {"status": "active", "t0_raw_close": null, "frozen_at": null, "latest_price": 33.34, "latest_change_pct": -1.04, "latest_time": "2026-12-18T23:29:14+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-28", "t0_close": 33.34, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 32.97, "day0_return": 1.12, "day0_is_live": true, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-ETHA.US-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "ETHA.US", "name": "iShares Ethereum Trust ETF", "market": "ETH", "horizon": "short", "base_price": 32.97, "currency": "USD", "thesis": "ETH现货企稳$1440且ETHA单日净流入4850万美元，跟随美股科技波动", "thesis_detail": "Longbridge ETHUSD.HAS 暂未开通当前账号现货权限，结合 CoinDesk 公开现货报价（$1,438-$1,443）与港股现货 ETF 3009.HK（今日收报 10.820 HKD/+1.98%，成交额 24 万港元）联动追踪主力合规通道 ETHA.US。12/17 贝莱德 ETHA 单日净流入 4,850 万美元，场内折溢价紧贴 NAV；夜盘探低 31.97 后跟随纳指修复，短线关注 31.97-34.08 区间。", "levels": {"support": "31.97", "resistance": "34.08", "t_range": "31.97 - 34.08"}, "invalidation": "有效跌破 30.98 或 ETH 现货跌破 $1,400 关口且 ETF 转为连续净流出", "risk_verdict": "warn", "risk_note": "ETH 现货距 $1,400 失效位仅约 2%-3% 缓冲且周末 7×24 小时交易易致周一美股跳空，叠加 12/23 PCE 数据扰动，需严控仓位", "ipo_eval": null, "etf_metrics": null, "next_catalyst": null, "sources": [{"title": "ETH Price & ETHA ETF Net Inflow December 18 2026", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEhhUVrnu7tQMM4yjM7cnikRZiNwW5BwDOoIvxxribEWiiSM1LUxTMXCvgpvkiRezKDO-_rmwF4J5glL3J5fqoIhkDKxYcDITS_VQ6jGp4q4ZvFRMbqzcOs5wWiTw==", "time": "2026-12-18", "summary": "2026 年 12 月 18 日 ETH 现货在 $1,438-$1,443 附近企稳。"}, {"title": "US Spot Ethereum ETF Inflows Led by BlackRock ETHA", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGdtAIlvcvFGK-GctiztBeWdbYY9SIFKbMAfaqMKUaorpE3KKTcIc7_sTx4warbdeohjbZiwItY4xrPQbSET9dqqjtFTt8fb1grqwhnTXY6K_0CPrP8PBNpkcS4aiULMPPRkUgsE4zt3FL6lpZAaG6n59wXzEXsIXCPugRrKGs3-ppeIpE9XwUp9S4NRy1aNXkvI9PaoPTTcgIR9owoRlWIAO4qbCNU2QGCJg==", "time": "2026-12-18", "summary": "12 月 17 日美国现货以太坊 ETF 合计净流入 4,920 万美元，其中 ETHA 净流入 4,850 万美元。"}], "raw_json_path": "data/raw/2026-12-18/evening/ETHA.US_quote.json"}, {"status": "active", "t0_raw_close": 14.96, "frozen_at": null, "latest_price": 14.96, "latest_change_pct": 10.0, "latest_time": "2026-12-18T15:00:00+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-25", "t0_close": 14.96, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 14.96, "day0_return": 0.0, "day0_is_live": false, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-000888.SZ-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "000888.SZ", "name": "峨眉山A", "market": "A_MAIN", "horizon": "short", "base_price": 14.96, "currency": "CNY", "thesis": "大消费旅游主线强势反包涨停，8亿换手承接良好，关注回踩前平台做T机会", "thesis_detail": "深市主板合规标的。经历 12-16 跌停（14.33）及 12-17 剧震长影（收 13.60，成交 24.20 亿元）洗盘后，12-18 低开 13.02 并在开盘放量直线封死 14.96 涨停，全天成交 8.00 亿元。次日关注 14.33 平台支撑与 15.86-15.92 前高抛压区高抛低吸。", "levels": {"support": "14.33", "resistance": "15.92", "t_range": "14.33 - 15.86"}, "invalidation": "放量跌破 14.33 且反抽未能收回，或跌破 13.60", "risk_verdict": "warn", "risk_note": "12月多次发布异常波动公告且Q3业绩同比下滑约9%、静态PE偏高；连日涨跌停剧震，若次日早盘高开近15.30-15.86切勿追高", "ipo_eval": null, "etf_metrics": null, "next_catalyst": null, "sources": [{"title": "证券时报：2026年12月18日A股收盘复盘（大消费与海南板块走强）", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFayopY1J3lGwbhc5w2k1oFNtWdQ832O7g_xj7FIG8R9x9z0Bl0w1I0DW9ZBg5x7WMBQUZzRRB176mgjlRlNRHKEFhK0F1l2PQvPd-9J_lCFMskUSdZN-IIl2bIajrDg3hb9QRTsg==", "time": "2026-12-18 15:30 BJT", "summary": "沪指涨0.10%报3619.74点，资金从AI硬件回流旅游酒店与海南自贸区主线。"}, {"title": "搜狐财经：12月18日涨停复盘及峨眉山A成交表现", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHPcdx8w1yX_SoZeET-A61-Pk-rm8eK2iwkpH6RG4SVEZ37rN3Awt4BIZH8kM3xnHRiznYXM9lsYMmUZFW4CXq5Qkdg5L7PnP11XP3QfreWUtwMkgRFZ8NWLpXYOrCbCt1Mert0DS7YT23wp2qNJXbhotx-o84xkT_FP_tL_uh_ZqmFIIrxS58=", "time": "2026-12-18 15:30 BJT", "summary": "峨眉山A 12月18日强势反包涨停，收盘14.96元（+10.00%），成交额约8.00亿元。"}], "raw_json_path": "data/raw/2026-12-18/evening/000888.SZ_quote.json"}, {"status": "active", "t0_raw_close": 0.44, "frozen_at": null, "latest_price": 0.442, "latest_change_pct": -0.9, "latest_time": "2026-12-18T15:00:00+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-25", "t0_close": 0.44, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 0.44, "day0_return": 0.0, "day0_is_live": false, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-513180.SH-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "513180.SH", "name": "恒生科技ETF华夏", "market": "A_ETF_T0", "horizon": "short", "base_price": 0.442, "currency": "CNY", "thesis": "日均成交近30亿且-0.11%微幅折价，回踩箱体下沿具备T+0高抛低吸弹性", "thesis_detail": "支持场内 T+0 回转交易。12-18 成交额 19.66 亿元（30 日均约 29.58 亿元），收盘小幅折价 -0.11% 紧贴 IOPV，彻底规避同日纳指 ETF(513100.SH) 高溢价临停陷阱。15m 分时回踩两周箱体下沿 0.437-0.442 支撑带，次日可围绕 0.437-0.449 执行日内做 T。", "levels": {"support": "0.437", "resistance": "0.453", "t_range": "0.437 - 0.449"}, "invalidation": "放量跌破 0.430 且收盘未能收回，或溢价率升至 +1.5% 以上", "risk_verdict": "pass", "risk_note": "流动性充裕且折价贴近IOPV，做T与止损边界清晰；留意12/21中国LPR及12/23美国PCE带来的港股情绪传导", "ipo_eval": null, "etf_metrics": {"avg_turnover_cny": "19.66亿元(12-18当日) / 29.58亿元(30日均)", "premium_discount_pct": "-0.11%"}, "next_catalyst": null, "sources": [{"title": "新浪财经：恒生科技ETF华夏（513180）2026年12月18日成交额与折溢价数据", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEiyp5QqV2mx4bMnHFfIIC6CYHUVCrqfcNKlu3LkntOVSDw2g4seZgrDCd_JTQDnV8TMR02Wtifg2qO9t0mepCKxtZUORDbK6yEng8vS3dq-A28RQEAJlyDxQe78fwL83GM365P0E4oxwoKYOe8acBMsB6JG1umv9HaOW4_Qt43W7I=", "time": "2026-12-18 15:30 BJT", "summary": "513180.SH 于12月18日收报0.442元（-0.90%），成交额约19.66亿元，收盘小幅折价约0.11%。"}], "raw_json_path": "data/raw/2026-12-18/evening/513180.SH_quote.json"}, {"status": "active", "t0_raw_close": 341.0, "frozen_at": null, "latest_price": 341.0, "latest_change_pct": -0.29, "latest_time": "2026-12-18T16:08:44+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-28", "t0_close": 341.0, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 341.0, "day0_return": 0.0, "day0_is_live": false, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-700.HK-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "700.HK", "name": "腾讯控股 (TENCENT)", "market": "HK_EQ", "horizon": "short", "base_price": 341.0, "currency": "HKD", "thesis": "66.3亿放量试探347.6后回落，守稳337-339箱体下沿看区间波段", "thesis_detail": "12-18 港股异动榜标的，日内上冲 347.60 后回落收报 341.00（-0.29%），成交额 66.27 亿港元较前日放量 57.8%。近30日箱体支撑位于 337.60-339.00（强支撑 333.00），上方压力 347.60 至 354.00-356.60。", "levels": {"support": "337.60 - 339.00", "resistance": "347.60 / 354.00", "t_range": "337.60 - 348.00"}, "invalidation": "放量有效跌破 333.00 港元前低（日成交额突破 100 亿港元）", "risk_verdict": "pass", "risk_note": "港股核心权重流动性极佳，近3日无财报或大股东减持等事件冲突，沿箱体下沿严守333支撑即可", "ipo_eval": null, "etf_metrics": null, "next_catalyst": null, "sources": [{"title": "腾讯控股 2026年12月股价区间与回购节奏追踪", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFu0w3l-whOZAt651lw7PRebBB94UFGt2BLrU8v5UROMrUlZu8nCyatS_3sJl54SFoM35och3t8sKXduo_jB9l4YH2Dj_V_D5tSLeBCgecVwC7cl9FOJmnsxoPRhH5jcdZFd0pBEXyzjb0z", "time": "2026-12-18", "summary": "12月以来腾讯控股延续335-350港元区间震荡，本土游戏及AI赋能广告云业务稳健。"}, {"title": "腾讯控股2026年下半年回购及股本变动追踪", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHdsoIuJNU1TRLUlYfkJN8jQJlv2X5qwFYSRT1k8kwP2bSLHI2PI7GckeSXGAYhk0D0MmaRUfu6zblTmLuf0nvgw1fmTPZPhkiTg1EoKErMRsf3rjJneNVJcbRWcIk4kVCW0QfKsgBKu89ipQ4GB2Jpg3ojUK-2gkz9kVS4XCgmO77IUgPBDBs2RsEsFS_3VFDNKz7AyH0d", "time": "2026-12-18", "summary": "累计回购后持续推进已回购股份注销与常规股本调整。"}], "raw_json_path": "data/raw/2026-12-18/evening/700.HK_quote.json"}, {"status": "active", "t0_raw_close": 313.0, "frozen_at": null, "latest_price": 313.0, "latest_change_pct": 43.58, "latest_time": "2026-12-18T16:08:44+08:00", "metrics": {"t0_date": "2026-12-18", "t1_date": "2026-12-21", "t5_date": "2026-12-28", "t0_close": 313.0, "t1_close": null, "t5_close": null, "adjusted_base": false, "effective_base_price": 313.0, "day0_return": 0.0, "day0_is_live": false, "t1_return": null, "t1_is_live": false, "t1_daily_return": null, "t5_return": null}, "last_error": null, "id": "2026-12-18-evening-6800.HK-short", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "6800.HK", "name": "晶存科技 (RAYSON)", "market": "HK_IPO", "horizon": "short", "base_price": 313.0, "currency": "HKD", "thesis": "独立嵌入式存储出货全球第一，机制B无回拨+明星基石托底，首日大涨43.58%", "thesis_detail": "发行价 218.00 港元，12-18 上市首日高开 279.80、最高 334.00、收报 313.00（+43.58%），成交额 2.84 亿港元。采用港股新规机制B且无绿鞋，公开发售超购 713.91 倍但仅占 10%、基石锁定 37.77%。同日新开招股参考：瑶芯微(9875.HK，25-32港元)与昆仑新材(3917.HK，9.03港元)均预计 12-29 上市，待招股中段补齐数据后再评级。", "levels": {"support": "274.00 - 279.80", "resistance": "334.00 / 350.00", "t_range": "285.00 - 334.00"}, "invalidation": "放量跌破首日最低点 274.00 港元且未能快速收回", "risk_verdict": "warn", "risk_note": "机制B无回拨新股首日大涨43.58%后筹码高度集中、获利盘丰厚，次日极易出现宽幅换手洗盘（回踩274支撑幅度逾12%），切勿盲目追高", "ipo_eval": {"stage": "今日上市（2026-12-18首日收盘，机制B次新实时跟踪）", "listing_date": "2026-12-18", "grade": "重点研究", "scarcity": "港股稀缺独立嵌入式存储及自研主控芯片商（全球独立嵌入式存储出货量第一），2026H1营收120.18亿(+483.2%)、净利40.32亿(+34倍)", "sponsor_track_record": "国泰君安融资与招商证券国际联席保荐，近期港股IPO回暖期承销护盘表现稳健，首日收涨43.58%", "cornerstone_pct": "37.77%（Sinofortune 12.08%、前海开源 9.66%、鼎晖 9.09%、高腾国际 6.06%，禁售6个月）", "margin_multiple": "713.91倍超额认购（一手中签率0.29%）；机制B无绿鞋不回拨，公开维持10%、国配占90%", "peer_valuation": "发行价对应2025年静态PE 22-24x、2026H1年化约2.5-3x，较A股江波龙/佰维存储折让；收报313港元后总市值334亿，须防存储周期及高存货波动"}, "etf_metrics": null, "next_catalyst": null, "sources": [{"title": "晶存科技（06800.HK）香港交易所正式招股书", "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1210/2026121000034_c.pdf", "time": "2026-12-10", "summary": "披露主控芯片升级、中山测试基地及AI高性能LPDDR5/5X研发募资用途与财务数据。"}, {"title": "证券时报：晶存科技上市首日大涨43.58%，713.91倍超购与基石阵容披露", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHg3Kg2VWeuJgGzobLwmN5wDN6mlLKIIN-X9QuIfsJkRahCh6eCm_9UxbU7iWFQ3_pTCkwarLX-WWD2y4T7L82U9cI4pZydLR71MTi1ED8Ajr0IIHg-5w_3DW-uYV8NMryg1FmtwVQ=", "time": "2026-12-18", "summary": "发行价218港元，引入鼎晖、前海开源、高腾国际等基石占比37.77%，首日收报313港元。"}, {"title": "凤凰网财经：晶存科技机制B发行无回拨及与A股同行PE对比分析", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHZ-0XgxTq-hdimkF2nqYetqy5reoIGNigsV4uUWV0yT7Hpp129yaM3Re71WevHfeTP74nZRntyBKM6EEaNUM6-90yGhPxspZ8ThauPWX4naPMu--wA7iQglGqKOk0=", "time": "2026-12-18", "summary": "对比A股存储模组可比公司存在估值折让，提示存储周期及高存货风险。"}], "raw_json_path": "data/raw/2026-12-18/evening/6800.HK_quote.json"}, {"status": "active", "t0_raw_close": null, "frozen_at": null, "latest_price": 448.66, "latest_change_pct": 2.15, "latest_time": "2026-12-18T23:29:14+08:00", "metrics": {"adjusted_base": false, "effective_base_price": 445.11, "cum_return": 0.8, "tracked_days": 0, "tracked_trading_days": 0, "max_return": 0.82, "max_drawdown": -1.55}, "last_error": null, "id": "2026-12-18-evening-MSFT.US-long", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "MSFT.US", "name": "微软 (Microsoft)", "market": "US", "horizon": "long", "base_price": 445.105, "currency": "USD", "thesis": "Azure加速至48%且PE处于5年2%极低分位，AI算力落地兑现中期成长", "thesis_detail": "FY2027 Q1 营收 922.8 亿美元（+19% YoY），Azure 同比加速至 48%，指引 Q2 Azure 固定汇率增速 49%-50% 且单季 CapEx 超 500 亿美元支撑积压订单转化。Longbridge 估值显示 PE 22.87x（低于近 5 年 98.08% 时段，5 年中位数 32.80x）；26 周线回踩 418.67 企稳反抽，具备中长线赔率。", "levels": {"support": "418.67", "resistance": "495.90", "t_range": "中长线分批观察区 418.70 - 445.00"}, "invalidation": "Azure 固定汇率增速回落至 35% 以下，或高额 AI CapEx 致云毛利率连续两季恶化", "risk_verdict": "warn", "risk_note": "3日内无财报或解禁风险，但短期受12/18三巫日、12/23美国PCE数据及市场对单季超500亿美元AI CapEx回报周期的博弈影响", "ipo_eval": null, "etf_metrics": null, "next_catalyst": {"date": "2027-01-27", "event": "FY2027 Q2 财报（关注 Azure 49%-50% 增速兑现与超 500 亿美元 CapEx 投产效率）"}, "sources": [{"title": "Microsoft Q1 FY2027 Earnings & Microsoft Cloud Performance", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFP6RoXD5Z6WzNY-MOLuQyTA99Vug6Zsl-OPdu_hns1Fh7zOhSDxHkA00GmzJXxDGici5JWGm2EHXhMO_vrZbomlvNUpYOpZ1eMk6YBtbjFek5RKNPTRVGwPgEob5TPYFCtA-51G9wnFmh6vZx4lyU-8jtmpbOUCoanRQRdGH-8-KOTaN2r_NC1", "time": "2026-12-18", "summary": "FY2027 Q1 营收 922.8 亿美元（+19% YoY），Azure 同比增速达 48%。"}, {"title": "Microsoft Q2 FY2027 Guidance & Expected Earnings Date", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQEG3O3E_Wj041yRS4UnjL_dVCduFb2Buc80gz3nAEUYcz6LLod8XDUGSgrbv2v1kUOyqqfSJOp7YVHla-hecPO8lpYaiq7QKEnPLb5v6ai8AUSHcMBF8Xo1MnXTtjtji1DQbS9-_016flMRBTEqA6NrcQFxn64=", "time": "2026-12-18", "summary": "指引 Q2 营收 960-971 亿美元、Azure 增速 49%-50%，预计 1 月底发布财报。"}, {"title": "Longbridge 公开估值与周线数据（MSFT.US）", "url": "https://longbridge.com/quote/MSFT.US", "time": "2026-12-18", "summary": "当前 PE 22.87x 处于近 5 年 2% 分位（中位数 32.80x），26 周线回踩 418.67 企稳。"}], "raw_json_path": "data/raw/2026-12-18/evening/MSFT.US_quote.json"}, {"status": "active", "t0_raw_close": 81.45, "frozen_at": null, "latest_price": 81.45, "latest_change_pct": -0.67, "latest_time": "2026-12-18T16:08:44+08:00", "metrics": {"adjusted_base": false, "effective_base_price": 81.45, "cum_return": 0.0, "tracked_days": 0, "tracked_trading_days": 0, "max_return": 2.15, "max_drawdown": -3.19}, "last_error": null, "id": "2026-12-18-evening-9988.HK-long", "session_id": "2026-12-18-evening", "watch_date": "2026-12-18", "period": "evening", "symbol": "9988.HK", "name": "阿里巴巴-W", "market": "HK_EQ", "horizon": "long", "base_price": 81.45, "currency": "HKD", "thesis": "11.9x PE处3年底部分位，2027H1净利增24.4%且AI云高增驱动估值重估", "thesis_detail": "2027.H1 营收 6,283.08 亿港元（+15.88% YoY）、净利 872.72 亿港元（+24.39% YoY），外部 AI 云保持 50%+ 高增，平头哥自研芯片推进商业化。当前 PE 11.91x（低于近 3 年 98.34% 时段，约 1.13x PB），26 周线在 79.50-80.30 形成双针支撑，具左侧配置安全边际。", "levels": {"support": "79.50", "resistance": "95.30", "t_range": "中长线分批观察区 79.50 - 83.00"}, "invalidation": "外部 AI 云增速回落至 20% 以下、CMR 再度负增长或即时零售亏损重新扩大", "risk_verdict": "warn", "risk_note": "3日内无财报或解禁风险；中线需跟踪美国对华AI算力出口限制、国内电商价格战及大额AI基建对自由现金流的阶段性拖累", "ipo_eval": null, "etf_metrics": null, "next_catalyst": {"date": "2027-02-17", "event": "FY2027 Q3 财报（关注云智能 EBITA 利润率、自研芯片进展与 FCF 拐点）"}, "sources": [{"title": "Longbridge 公开财报与估值数据（9988.HK）", "url": "https://longbridge.com/quote/9988.HK", "time": "2026-12-18", "summary": "2027.H1 净利 872.72 亿港元（+24.39% YoY），PE 11.91x 处于近 3 年 1.66% 极低分位，BPS 71.87 港元。"}, {"title": "Alibaba Cloud AI Growth & Infrastructure Investment", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHsPX-0LWOQBLkY_0Qhfj6UPxlbuVycKdRvvyK1VW3euCWXjgJmwesVpgdWlTQ60-Gh5lfl9IguLHYFNuo9gJuiq5_NpoEjGPJ2urR2XjYPF4RsE15I5xcuexuPvWvzmqDiVqBqaOpP8OWgReBeqQJnF0yocEDWof-kcqIrqE8=", "time": "2026-12-18", "summary": "外部 AI 云收入高增，即时零售亏损收窄，约 800 亿港元配售投入 AI 基建。"}, {"title": "Alibaba (9988.HK) Expected Q3 FY2027 Earnings Window", "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGuzu42P7WQz2o7PgNlolFQ6cNsv8OipCNGONWv3_CUs_qOWLjldqEe78TxvA-Woq8fQu_m1shAYn-42i-qj65BbSQvJ0Zzj4QrlXBU2mjNyVl65scMkv79iIPBZLN5X7DFRfBQfkJxhtljp0FqPVcEeA==", "time": "2026-12-18", "summary": "预计 FY2027 Q3 财报将于 2027 年 2 月中下旬披露。"}], "raw_json_path": "data/raw/2026-12-18/evening/9988.HK_quote.json"}], "raw_json": {"2026-12-18-evening-MU.US-short": {"symbol": "MU.US", "last": "775.918", "change_value": "-83.892", "change_percentage": "-9.76", "prev_close": "859.810", "open": "797.910", "high": "804.000", "low": "773.700", "volume": 13604462, "turnover": "10793203287.414", "status": "Normal", "post_market": {"last": "803.000", "timestamp": "2026-12-18T00:59:59Z", "high": "863.468", "low": "781.450", "volume": 7353449, "turnover": "6066102947.525", "prev_close": "859.810"}, "overnight": {"last": "807.200", "timestamp": "2026-12-18T09:00:00Z", "high": "811.600", "low": "795.800", "volume": 809413, "turnover": "649062308.821", "prev_close": "859.810"}, "pre_market": {"last": "796.960", "timestamp": "2026-12-18T14:29:59Z", "high": "819.000", "low": "796.500", "volume": 1720406, "turnover": "1392715378.547", "prev_close": "859.810"}}, "2026-12-18-evening-NVDA.US-short": {"symbol": "NVDA.US", "last": "135.080", "change_value": "-2.690", "change_percentage": "-1.95", "prev_close": "137.770", "open": "137.690", "high": "137.690", "low": "134.570", "volume": 65264371, "turnover": "8917726172.791", "status": "Normal", "post_market": {"last": "135.040", "timestamp": "2026-12-18T00:59:59Z", "high": "138.690", "low": "132.850", "volume": 24676209, "turnover": "3380337789.778", "prev_close": "137.770"}, "overnight": {"last": "134.689", "timestamp": "2026-12-18T09:00:00Z", "high": "135.566", "low": "132.850", "volume": 4047555, "turnover": "542751705.099", "prev_close": "137.770"}, "pre_market": {"last": "137.650", "timestamp": "2026-12-18T14:29:59Z", "high": "137.980", "low": "134.440", "volume": 7433039, "turnover": "1014500798.197", "prev_close": "137.770"}}, "2026-12-18-evening-ETHA.US-short": {"symbol": "ETHA.US", "last": "32.970", "change_value": "-0.720", "change_percentage": "-2.14", "prev_close": "33.690", "open": "32.510", "high": "33.610", "low": "32.470", "volume": 2539998, "turnover": "83202182.470", "status": "Normal", "post_market": {"last": "32.797", "timestamp": "2026-12-18T00:59:30Z", "high": "33.780", "low": "32.330", "volume": 167807, "turnover": "5549286.065", "prev_close": "33.690"}, "overnight": {"last": "32.400", "timestamp": "2026-12-18T09:00:00Z", "high": "32.887", "low": "31.970", "volume": 73542, "turnover": "2375932.527", "prev_close": "33.690"}, "pre_market": {"last": "32.530", "timestamp": "2026-12-18T14:29:47Z", "high": "32.690", "low": "32.090", "volume": 181043, "turnover": "5846577.245", "prev_close": "33.690"}}, "2026-12-18-evening-000888.SZ-short": {"symbol": "000888.SZ", "last": "14.96", "change_value": "1.36", "change_percentage": "10.00", "prev_close": "13.60", "open": "13.02", "high": "14.96", "low": "13.02", "volume": 556834, "turnover": "800058905.57", "status": "Normal", "post_market": null, "overnight": null, "pre_market": null}, "2026-12-18-evening-513180.SH-short": {"symbol": "513180.SH", "last": "0.442", "change_value": "-0.004", "change_percentage": "-0.90", "prev_close": "0.446", "open": "0.449", "high": "0.453", "low": "0.442", "volume": 43919896, "turnover": "1965945987.000", "status": "Normal", "post_market": null, "overnight": null, "pre_market": null}, "2026-12-18-evening-700.HK-short": {"symbol": "700.HK", "last": "341.000", "change_value": "-1.000", "change_percentage": "-0.29", "prev_close": "342.000", "open": "343.400", "high": "347.600", "low": "339.000", "volume": 19393266, "turnover": "6627108527.000", "status": "Normal", "post_market": null, "overnight": null, "pre_market": null}, "2026-12-18-evening-6800.HK-short": {"symbol": "6800.HK", "last": "313.000", "change_value": "95.000", "change_percentage": "43.58", "prev_close": "218.000", "open": "279.800", "high": "334.000", "low": "274.000", "volume": 994550, "turnover": "284242163.000", "status": "Normal", "post_market": null, "overnight": null, "pre_market": null}, "2026-12-18-evening-MSFT.US-long": {"symbol": "MSFT.US", "last": "445.105", "change_value": "5.905", "change_percentage": "1.34", "prev_close": "439.200", "open": "445.490", "high": "447.690", "low": "441.780", "volume": 7983217, "turnover": "3549889604.646", "status": "Normal", "post_market": {"last": "439.400", "timestamp": "2026-12-18T00:59:58Z", "high": "441.520", "low": "438.500", "volume": 4559915, "turnover": "2002866194.776", "prev_close": "439.200"}, "overnight": {"last": "442.050", "timestamp": "2026-12-18T09:00:00Z", "high": "442.487", "low": "437.510", "volume": 56706, "turnover": "24943154.548", "prev_close": "439.200"}, "pre_market": {"last": "444.640", "timestamp": "2026-12-18T14:29:59Z", "high": "446.050", "low": "440.510", "volume": 979513, "turnover": "431240877.480", "prev_close": "439.200"}}, "2026-12-18-evening-9988.HK-long": {"symbol": "9988.HK", "last": "81.450", "change_value": "-0.550", "change_percentage": "-0.67", "prev_close": "82.000", "open": "82.250", "high": "83.200", "low": "80.550", "volume": 81587442, "turnover": "6641442670.000", "status": "Normal", "post_market": null, "overnight": null, "pre_market": null}}}</script>
+<script>
+(function() {
+  const DATA = JSON.parse(document.getElementById("dashboard-data").textContent);
+  const MARKET_LABELS = DATA.market_labels || {};
+  const MARKET_ORDER = ["ALL", "A_MAIN", "A_ETF_T0", "HK_EQ", "HK_IPO", "US", "ETH"];
+  const CURRENCY_SYM = { CNY: "¥", HKD: "HK$", USD: "$" };
+
+  const state = {
+    palette: "cn",
+    tab: "today",
+    todayMarket: "ALL",
+    todayHorizon: "ALL",
+    shortMarket: "ALL",
+    shortDate: "ALL",
+    longMarket: "ALL",
+    currentRawText: ""
+  };
+
+  try {
+    const saved = localStorage.getItem("invest_palette");
+    if (saved === "cn" || saved === "us") state.palette = saved;
+  } catch (e) {}
+
+  function esc(val) {
+    return String(val ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+  }
+
+  function safeUrl(url) {
+    const s = String(url || "").trim();
+    return /^https?:\/\//i.test(s) ? s : "#";
+  }
+
+  function fmtPrice(val, currency) {
+    if (val === null || val === undefined || isNaN(Number(val))) return "--";
+    const prefix = CURRENCY_SYM[currency] || "";
+    const num = Number(val);
+    const digits = num >= 1000 ? 2 : (num >= 10 ? 2 : 3);
+    return prefix + num.toFixed(digits);
+  }
+
+  function fmtPct(val) {
+    if (val === null || val === undefined || isNaN(Number(val))) return "--";
+    const n = Number(val);
+    return (n > 0 ? "+" : "") + n.toFixed(2) + "%";
+  }
+
+  function pctClass(val) {
+    if (val === null || val === undefined || isNaN(Number(val))) return "ret-flat";
+    const n = Number(val);
+    if (n > 0) return "ret-pos";
+    if (n < 0) return "ret-neg";
+    return "ret-flat";
+  }
+
+  function applyPalette(p) {
+    state.palette = p;
+    document.documentElement.setAttribute("data-palette", p);
+    document.getElementById("palette-label").textContent = p === "cn" ? "红涨绿跌" : "绿涨红跌";
+    try { localStorage.setItem("invest_palette", p); } catch (e) {}
+  }
+
+  document.getElementById("palette-toggle").addEventListener("click", () => {
+    applyPalette(state.palette === "cn" ? "us" : "cn");
+  });
+  applyPalette(state.palette);
+
+  function renderHeaderAndKpis() {
+    const sess = DATA.latest_session || {};
+    const kpi = DATA.kpis || {};
+    document.getElementById("session-badge").textContent = (sess.date || "") + " · " + (sess.label || "");
+    document.getElementById("updated-time").textContent = "最后更新: " + DATA.generated_at_bjt;
+    document.getElementById("macro-summary").textContent = sess.macro_summary || "暂无宏观摘要";
+
+    const temps = sess.market_temp || {};
+    const tempHtml = Object.keys(temps).map(mkt => {
+      const val = Number(temps[mkt]);
+      let cls = "temp-pill";
+      if (!isNaN(val)) {
+        if (val >= 65) cls += " temp-hot";
+        else if (val <= 35) cls += " temp-cold";
+      }
+      return `<span class="${cls}">${esc(mkt)} 温度: ${isNaN(val) ? "--" : val}</span>`;
+    }).join("");
+    document.getElementById("market-temps").innerHTML = tempHtml || '<span class="temp-pill">温度待更新</span>';
+
+    const t1Str = kpi.short_30d_t1_win_rate !== null && kpi.short_30d_t1_win_rate !== undefined
+      ? kpi.short_30d_t1_win_rate.toFixed(1) + "%"
+      : "--";
+    const t5Str = kpi.short_30d_t5_avg !== null && kpi.short_30d_t5_avg !== undefined
+      ? fmtPct(kpi.short_30d_t5_avg)
+      : "--";
+    const longStr = kpi.long_active_avg !== null && kpi.long_active_avg !== undefined
+      ? fmtPct(kpi.long_active_avg)
+      : "--";
+
+    document.getElementById("kpi-grid").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">最近一期关注数</div>
+        <div class="kpi-value">${kpi.latest_session_count ?? 0} 只</div>
+        <div class="kpi-sub">期次 ${esc(sess.session_id || "--")}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">近 30 日短线 T+1 胜率</div>
+        <div class="kpi-value">${t1Str}</div>
+        <div class="kpi-sub">胜 ${kpi.short_30d_t1_wins ?? 0} / 样本 ${kpi.short_30d_t1_total ?? 0}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">近 30 日短线 T+5 均益</div>
+        <div class="kpi-value ${pctClass(kpi.short_30d_t5_avg)}">${t5Str}</div>
+        <div class="kpi-sub">已结算样本 ${kpi.short_30d_t5_count ?? 0} 只</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">中长线跟踪至今均益</div>
+        <div class="kpi-value ${pctClass(kpi.long_active_avg)}">${longStr}</div>
+        <div class="kpi-sub">活跃跟踪 ${kpi.long_active_count ?? 0} 只</div>
+      </div>
+    `;
+  }
+
+  function buildMarketChips(containerId, activeKey, onSelect) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = MARKET_ORDER.map(key => {
+      const label = key === "ALL" ? "全部市场" : (MARKET_LABELS[key] || key);
+      return `<button type="button" class="chip ${activeKey === key ? "active" : ""}" data-val="${key}">${esc(label)}</button>`;
+    }).join("");
+    el.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => onSelect(btn.dataset.val));
+    });
+  }
+
+  function renderTodayTab() {
+    buildMarketChips("today-market-filters", state.todayMarket, val => {
+      state.todayMarket = val;
+      renderTodayTab();
+    });
+
+    const hEl = document.getElementById("today-horizon-filters");
+    const hOpts = [["ALL", "全部周期"], ["short", "短线 / 做T"], ["long", "中长线"]];
+    hEl.innerHTML = hOpts.map(([k, lbl]) =>
+      `<button type="button" class="chip ${state.todayHorizon === k ? "active" : ""}" data-val="${k}">${lbl}</button>`
+    ).join("");
+    hEl.querySelectorAll(".chip").forEach(btn => {
+      btn.addEventListener("click", () => {
+        state.todayHorizon = btn.dataset.val;
+        renderTodayTab();
+      });
+    });
+
+    const latestId = (DATA.latest_session || {}).session_id;
+    let items = (DATA.entries || []).filter(e => e.session_id === latestId || (e.horizon === "long" && e.status === "active"));
+    // Deduplicate if long entry is also in latest session
+    const seen = new Set();
+    items = items.filter(e => {
+      if (seen.has(e.id)) return false;
+      seen.add(e.id);
+      return true;
+    });
+    // Show latest session entries first, then active long-term holdings
+    items.sort((a, b) => (a.session_id === latestId ? 0 : 1) - (b.session_id === latestId ? 0 : 1));
+
+    if (state.todayMarket !== "ALL") {
+      items = items.filter(e => e.market === state.todayMarket);
+    }
+    if (state.todayHorizon !== "ALL") {
+      items = items.filter(e => e.horizon === state.todayHorizon);
+    }
+
+    const grid = document.getElementById("today-cards");
+    if (!items.length) {
+      grid.innerHTML = '<div class="empty-state">当前筛选条件下暂无标的。</div>';
+      return;
+    }
+
+    grid.innerHTML = items.map(e => {
+      const m = e.metrics || {};
+      const displayPrice = e.latest_price ?? e.base_price;
+      const displayPct = e.horizon === "short"
+        ? (e.latest_change_pct ?? m.day0_return)
+        : (m.cum_return ?? e.latest_change_pct);
+      const liveTag = (e.horizon === "short" && m.day0_is_live) ? '<span class="pill pill-live">实时</span>' : "";
+      const ipoGrade = e.ipo_eval && e.ipo_eval.grade
+        ? `<span class="badge badge-ipo-${esc(e.ipo_eval.grade)}">打新: ${esc(e.ipo_eval.grade)}</span>` : "";
+      const adjTag = m.adjusted_base ? '<span class="badge">已前复权折算</span>' : "";
+      const levels = e.levels || {};
+      const riskCls = e.risk_verdict === "pass" ? "risk-pass" : "risk-warn";
+      const riskPrefix = e.risk_verdict === "pass" ? "风控通过" : "红队警示";
+      const horizonLabel = e.horizon === "short" ? "短线/做T" : "中长线";
+      const sessionTag = e.session_id === latestId ? "本期入选" : `持续跟踪 (${e.watch_date})`;
+
+      return `
+        <article class="card" data-entry-id="${esc(e.id)}">
+          <div class="card-head">
+            <div>
+              <div class="symbol-title">
+                <span>${esc(e.name)}</span>
+                <span class="symbol-code">${esc(e.symbol)}</span>
+              </div>
+              <div class="badge-row">
+                <span class="badge">${esc(MARKET_LABELS[e.market] || e.market)}</span>
+                <span class="badge">${horizonLabel}</span>
+                ${ipoGrade}
+                ${liveTag}
+                ${adjTag}
+              </div>
+            </div>
+            <div class="price-box">
+              <div class="price-main">${fmtPrice(displayPrice, e.currency)}</div>
+              <span class="ret-pill ${pctClass(displayPct)}">${fmtPct(displayPct)}</span>
+            </div>
+          </div>
+          <p class="thesis-line">${esc(e.thesis)}</p>
+          <div class="levels-grid">
+            <div class="level-item"><span>支撑位</span><strong>${esc(levels.support || "--")}</strong></div>
+            <div class="level-item"><span>压力位</span><strong>${esc(levels.resistance || "--")}</strong></div>
+            <div class="level-item"><span>做T / 观察区间</span><strong>${esc(levels.t_range || "--")}</strong></div>
+          </div>
+          <div class="invalidation-line"><strong>失效条件:</strong> ${esc(e.invalidation)}</div>
+          <div class="risk-banner ${riskCls}"><strong>${riskPrefix}:</strong> ${esc(e.risk_note || "无异常")}</div>
+          <div class="card-foot">
+            <span>${esc(sessionTag)} · 依据 ${(e.sources || []).length} 条</span>
+            <span class="cta">查看溯源与原始 JSON &rarr;</span>
+          </div>
+        </article>
+      `;
+    }).join("");
+
+    grid.querySelectorAll(".card").forEach(card => {
+      card.addEventListener("click", () => openDrawer(card.dataset.entryId));
+    });
+  }
+
+  function renderShortTab() {
+    buildMarketChips("short-market-filters", state.shortMarket, val => {
+      state.shortMarket = val;
+      renderShortTab();
+    });
+
+    const shorts = (DATA.entries || []).filter(e => e.horizon === "short")
+      .sort((a, b) => (b.watch_date + b.period).localeCompare(a.watch_date + a.period));
+
+    const dates = Array.from(new Set(shorts.map(e => e.watch_date))).sort().reverse();
+    const dateSel = document.getElementById("short-date-select");
+    dateSel.innerHTML = ['<option value="ALL">全部关注日期</option>']
+      .concat(dates.map(d => `<option value="${d}" ${state.shortDate === d ? "selected" : ""}>${d}</option>`))
+      .join("");
+    dateSel.onchange = () => {
+      state.shortDate = dateSel.value;
+      renderShortTab();
+    };
+
+    let rows = shorts;
+    if (state.shortMarket !== "ALL") rows = rows.filter(e => e.market === state.shortMarket);
+    if (state.shortDate !== "ALL") rows = rows.filter(e => e.watch_date === state.shortDate);
+
+    const tbody = document.getElementById("short-tbody");
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:24px;">暂无匹配的短线历史记录</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.map(e => {
+      const m = e.metrics || {};
+      const periodLbl = e.period === "morning" ? "早盘" : "晚盘";
+      const d0Live = m.day0_is_live ? ' <span class="pill pill-live" style="padding:1px 6px;font-size:10px;">实时</span>' : "";
+      const t1Live = m.t1_is_live ? ' <span class="pill pill-live" style="padding:1px 6px;font-size:10px;">实时</span>' : "";
+      const t1Sub = m.t1_daily_return !== null && m.t1_daily_return !== undefined
+        ? `<span class="sub-num">次日 ${fmtPct(m.t1_daily_return)}</span>` : "";
+      const statusBadge = e.status === "archived"
+        ? '<span class="pill pill-archived">已归档冻结</span>'
+        : '<span class="pill pill-accent">跟踪中</span>';
+
+      return `
+        <tr>
+          <td class="num">${esc(e.watch_date)}<span class="sub-num">${periodLbl}</span></td>
+          <td><strong>${esc(e.name)}</strong><span class="sub-num num">${esc(e.symbol)}</span></td>
+          <td><span class="badge">${esc(MARKET_LABELS[e.market] || e.market)}</span></td>
+          <td class="num">${fmtPrice(e.base_price, e.currency)}</td>
+          <td class="num">${fmtPrice(e.latest_price ?? e.base_price, e.currency)}</td>
+          <td class="num"><span class="${pctClass(m.day0_return)}">${fmtPct(m.day0_return)}</span>${d0Live}</td>
+          <td class="num"><span class="${pctClass(m.t1_return)}">${fmtPct(m.t1_return)}</span>${t1Live}${t1Sub}</td>
+          <td class="num"><span class="${pctClass(m.t5_return)}">${fmtPct(m.t5_return)}</span></td>
+          <td>${statusBadge}</td>
+          <td><button type="button" class="btn-xs" data-entry-id="${esc(e.id)}">依据 / JSON</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    tbody.querySelectorAll(".btn-xs").forEach(btn => {
+      btn.addEventListener("click", () => openDrawer(btn.dataset.entryId));
+    });
+  }
+
+  function renderLongTab() {
+    buildMarketChips("long-market-filters", state.longMarket, val => {
+      state.longMarket = val;
+      renderLongTab();
+    });
+
+    let longs = (DATA.entries || []).filter(e => e.horizon === "long")
+      .sort((a, b) => a.watch_date.localeCompare(b.watch_date));
+    if (state.longMarket !== "ALL") longs = longs.filter(e => e.market === state.longMarket);
+
+    const tbody = document.getElementById("long-tbody");
+    if (!longs.length) {
+      tbody.innerHTML = '<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:24px;">暂无匹配的中长线标的</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = longs.map(e => {
+      const m = e.metrics || {};
+      const cat = e.next_catalyst || {};
+      return `
+        <tr>
+          <td class="num">${esc(e.watch_date)}</td>
+          <td><strong>${esc(e.name)}</strong><span class="sub-num num">${esc(e.symbol)}</span></td>
+          <td><span class="badge">${esc(MARKET_LABELS[e.market] || e.market)}</span></td>
+          <td class="num">${fmtPrice(e.base_price, e.currency)}</td>
+          <td class="num">${fmtPrice(e.latest_price ?? e.base_price, e.currency)}</td>
+          <td class="num"><strong class="${pctClass(m.cum_return)}">${fmtPct(m.cum_return)}</strong></td>
+          <td class="num">${m.tracked_days ?? "--"} 天<span class="sub-num">${m.tracked_trading_days ?? "--"} 交易日</span></td>
+          <td class="num">
+            <span class="${pctClass(m.max_return)}">高 ${fmtPct(m.max_return)}</span>
+            <span class="sub-num ret-neg">回撤 ${fmtPct(m.max_drawdown)}</span>
+          </td>
+          <td style="max-width:240px;">${esc(e.thesis)}</td>
+          <td style="max-width:200px;"><strong class="num">${esc(cat.date || "--")}</strong><span class="sub-num">${esc(cat.event || "--")}</span></td>
+          <td><button type="button" class="btn-xs" data-entry-id="${esc(e.id)}">依据 / JSON</button></td>
+        </tr>
+      `;
+    }).join("");
+
+    tbody.querySelectorAll(".btn-xs").forEach(btn => {
+      btn.addEventListener("click", () => openDrawer(btn.dataset.entryId));
+    });
+  }
+
+  function highlightJson(obj) {
+    const text = JSON.stringify(obj, null, 2);
+    state.currentRawText = text;
+    return esc(text).replace(
+      /(&quot;(?:\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\&]|&(?!quot;))*&quot;(\s*:)?|\b(?:true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+      match => {
+        let cls = "jn";
+        if (/^&quot;/.test(match)) {
+          cls = /:$/.test(match) ? "jk" : "js";
+        } else if (/^(true|false)$/.test(match)) {
+          cls = "jb";
+        } else if (match === "null") {
+          cls = "jnull";
+        }
+        return `<span class="${cls}">${match}</span>`;
+      }
+    );
+  }
+
+  function copyText(text, btn) {
+    const finish = () => {
+      btn.classList.add("copied");
+      btn.textContent = "已复制";
+      setTimeout(() => {
+        btn.classList.remove("copied");
+        btn.textContent = "一键复制 JSON";
+      }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(finish).catch(() => fallbackCopy(text, finish));
+    } else {
+      fallbackCopy(text, finish);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) {}
+    document.body.removeChild(ta);
+    done();
+  }
+
+  function openDrawer(entryId) {
+    const e = (DATA.entries || []).find(item => item.id === entryId);
+    if (!e) return;
+    const m = e.metrics || {};
+    const rawObj = (DATA.raw_json || {})[entryId] || {};
+    const levels = e.levels || {};
+
+    document.getElementById("drawer-title").innerHTML =
+      `<span>${esc(e.name)}</span> <span class="symbol-code">${esc(e.symbol)}</span>`;
+    document.getElementById("drawer-badges").innerHTML = `
+      <span class="badge">${esc(MARKET_LABELS[e.market] || e.market)}</span>
+      <span class="badge">${e.horizon === "short" ? "短线 / 做T" : "中长线"}</span>
+      <span class="badge">${e.status === "archived" ? "已归档冻结" : "跟踪中"}</span>
+    `;
+
+    let ipoHtml = "";
+    if (e.ipo_eval) {
+      const ipo = e.ipo_eval;
+      ipoHtml = `
+        <div class="drawer-section">
+          <h3>港股 IPO 五维评估 (${esc(ipo.grade || "--")})</h3>
+          <table class="ipo-table">
+            <tr><th>阶段 / 上市日</th><td>${esc(ipo.stage || "--")} · ${esc(ipo.listing_date || "--")}</td></tr>
+            <tr><th>行业稀缺性</th><td>${esc(ipo.scarcity || "--")}</td></tr>
+            <tr><th>保荐人战绩</th><td>${esc(ipo.sponsor_track_record || "--")}</td></tr>
+            <tr><th>基石占比</th><td>${esc(ipo.cornerstone_pct || "--")}</td></tr>
+            <tr><th>孖展倍数</th><td>${esc(ipo.margin_multiple || "--")}</td></tr>
+            <tr><th>同行估值</th><td>${esc(ipo.peer_valuation || "--")}</td></tr>
+          </table>
+        </div>
+      `;
+    }
+
+    let etfHtml = "";
+    if (e.etf_metrics) {
+      etfHtml = `
+        <div class="drawer-section">
+          <h3>T+0 ETF 流动性与折溢价核查</h3>
+          <div class="drawer-kv">
+            <div class="kv-box"><span>日均成交额</span><strong>${esc(e.etf_metrics.avg_turnover_cny || "--")}</strong></div>
+            <div class="kv-box"><span>场内折溢价率</span><strong>${esc(e.etf_metrics.premium_discount_pct || "--")}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    let catHtml = "";
+    if (e.next_catalyst) {
+      catHtml = `
+        <div class="drawer-section">
+          <h3>下一次核心跟踪节点</h3>
+          <div class="kv-box"><span>${esc(e.next_catalyst.date || "--")}</span><strong>${esc(e.next_catalyst.event || "--")}</strong></div>
+        </div>
+      `;
+    }
+
+    const errHtml = e.last_error
+      ? `<div class="risk-banner risk-warn"><strong>最近拉取容错提示:</strong> ${esc(e.last_error)}（已保留上一有效行情）</div>` : "";
+
+    const sourcesHtml = (e.sources || []).map(s => `
+      <div class="source-item">
+        <a href="${esc(safeUrl(s.url))}" target="_blank" rel="noopener noreferrer">${esc(s.title)}</a>
+        <div class="source-meta">${esc(s.time || "")} · ${esc(safeUrl(s.url))}</div>
+        <div class="source-summary">${esc(s.summary || "")}</div>
+      </div>
+    `).join("") || '<div style="color:var(--muted);font-size:13px;">暂无外部来源</div>';
+
+    document.getElementById("drawer-body").innerHTML = `
+      ${errHtml}
+      <div class="drawer-kv">
+        <div class="kv-box"><span>关注基准日 (不可篡改)</span><strong>${esc(e.watch_date)} (${e.period === "morning" ? "早盘" : "晚盘"})</strong></div>
+        <div class="kv-box"><span>关注基准价</span><strong>${fmtPrice(e.base_price, e.currency)}${m.adjusted_base ? " (计算用前复权折算)" : ""}</strong></div>
+        <div class="kv-box"><span>最新价</span><strong>${fmtPrice(e.latest_price ?? e.base_price, e.currency)}</strong></div>
+        <div class="kv-box"><span>支撑 / 压力 / 做T区间</span><strong>${esc(levels.support || "--")} / ${esc(levels.resistance || "--")} / ${esc(levels.t_range || "--")}</strong></div>
+      </div>
+      <div class="drawer-section">
+        <h3>核心研判与失效条件</h3>
+        <p style="margin:0 0 6px;font-weight:600;font-size:14px;">${esc(e.thesis)}</p>
+        <p style="margin:0 0 8px;font-size:13px;color:var(--ink-secondary);">${esc(e.thesis_detail || "")}</p>
+        <div style="font-size:13px;margin-bottom:8px;"><strong>失效条件:</strong> ${esc(e.invalidation)}</div>
+        <div class="risk-banner ${e.risk_verdict === "pass" ? "risk-pass" : "risk-warn"}">
+          <strong>红队风控 (${esc(e.risk_verdict || "pass")}):</strong> ${esc(e.risk_note || "无异常")}
+        </div>
+      </div>
+      ${ipoHtml}
+      ${etfHtml}
+      ${catHtml}
+      <div class="drawer-section">
+        <h3>依据来源 (${(e.sources || []).length})</h3>
+        ${sourcesHtml}
+      </div>
+      <div class="drawer-section">
+        <h3>Longbridge 原始行情存证 JSON</h3>
+        <div class="json-box-head">
+          <span class="json-path">${esc(e.raw_json_path || "--")}</span>
+          <button type="button" class="copy-btn" id="drawer-copy-json">一键复制 JSON</button>
+        </div>
+        <pre class="json-pre" id="drawer-json-pre">${highlightJson(rawObj)}</pre>
+      </div>
+    `;
+
+    document.getElementById("drawer-copy-json").addEventListener("click", ev => {
+      copyText(state.currentRawText, ev.currentTarget);
+    });
+
+    document.getElementById("drawer-backdrop").classList.add("open");
+    document.getElementById("detail-drawer").classList.add("open");
+    document.getElementById("detail-drawer").setAttribute("aria-hidden", "false");
+  }
+
+  function closeDrawer() {
+    document.getElementById("drawer-backdrop").classList.remove("open");
+    document.getElementById("detail-drawer").classList.remove("open");
+    document.getElementById("detail-drawer").setAttribute("aria-hidden", "true");
+  }
+
+  document.getElementById("drawer-close").addEventListener("click", closeDrawer);
+  document.getElementById("drawer-backdrop").addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", ev => {
+    if (ev.key === "Escape") closeDrawer();
+  });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.tab = btn.dataset.tab;
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b === btn));
+      document.getElementById("tab-today").classList.toggle("hidden", state.tab !== "today");
+      document.getElementById("tab-short").classList.toggle("hidden", state.tab !== "short");
+      document.getElementById("tab-long").classList.toggle("hidden", state.tab !== "long");
+    });
+  });
+
+  renderHeaderAndKpis();
+  renderTodayTab();
+  renderShortTab();
+  renderLongTab();
+})();
+</script>
+</body>
+</html>
